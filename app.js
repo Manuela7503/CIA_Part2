@@ -329,8 +329,10 @@ function renderResults() {
   const total = completed.type === 'exam' ? evaluated.length : evaluated.filter(([,a]) => a).length;
   const card = element('div', null, 'card');
   card.append(element('h2', 'Session results'), element('p', right + ' / ' + total + ' correct', 'score'));
+  const accuracy = total ? Math.round(right / total * 100) : null;
+  const scoreColor = accuracy === null ? '' : accuracy >= 80 ? 'green' : accuracy >= 70 ? 'light-green' : accuracy >= 60 ? 'orange' : 'red';
+  card.append(element('p', 'Accuracy · ' + pct(right, total), 'score-percent' + (scoreColor ? ' score-percent--' + scoreColor : '')));
   if (completed.note) card.append(element('p', completed.note, 'muted'));
-  if (completed.type === 'exam') card.append(element('p', 'Practice score · ' + pct(right,total), 'muted'));
   const incorrect = evaluated.filter(([q,a]) => a && q.correct_answer !== a);
   const actions = element('div', null, 'actions');
   if (incorrect.length) actions.append(button('Redo wrong questions (' + incorrect.length + ')', () => {
