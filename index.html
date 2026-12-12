@@ -26,7 +26,7 @@
             <label class="mode"><input type="radio" name="mode" value="exam"><span><strong>Exam simulation</strong><small>Timed, weighted questions</small></span></label>
             <label class="mode"><input type="radio" name="mode" value="missed"><span><strong>Review missed</strong><small>Revisit answers to improve</small></span></label>
           </div></fieldset>
-          <div id="session-settings" class="controls"><label id="exam-length" hidden>Exam questions<select id="amount"><option>20</option><option>50</option><option>70</option><option>100</option><option selected>125</option></select></label><label id="timer-setting">Timer<select id="timing"><option value="0">Off</option><option value="1">Exam pace</option></select></label></div>
+          <div id="session-settings" class="controls"><label id="exam-length" hidden>Exam questions<select id="amount"><option>20</option><option>50</option><option>70</option><option>100</option><option selected>125</option></select></label><label id="practice-length">Number of questions<input id="practice-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="All"></label><label id="timer-setting">Timer<select id="timing"><option value="0">Off</option><option value="1">Exam pace</option></select></label></div>
           <p id="exam-note" class="muted" hidden></p>
           <details id="topic-picker"><summary>Choose units and subunits <span id="topic-count"></span></summary><div class="actions"><button type="button" data-topics="all" class="quiet">Select all</button><button type="button" data-topics="none" class="quiet">Clear</button></div><div id="topics"></div></details>
           <p id="setup-note" class="status" aria-live="polite"></p>

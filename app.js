@@ -83,7 +83,21 @@ function renderTopics() {
   root.replaceChildren();
   for (const [unit, group] of groups) {
     const section = element('details');
-    section.append(element('summary', unit + '. ' + group.title + ' · ' + group.count));
+    const summary = element('summary');
+    const whole = element('input', null, 'unit-pick');
+    whole.type = 'checkbox';
+    whole.dataset.unit = unit;
+    whole.setAttribute('aria-label', 'Select all of unit ' + unit);
+    whole.addEventListener('click', e => e.stopPropagation());
+    whole.addEventListener('change', () => {
+      for (const input of section.querySelectorAll('[data-topic]')) {
+        input.checked = whole.checked;
+        if (whole.checked) picked.add(input.dataset.topic); else picked.delete(input.dataset.topic);
+      }
+      whole.indeterminate = false;
+    });
+    summary.append(whole, document.createTextNode(unit + '. ' + group.title + ' · ' + group.count));
+    section.append(summary);
     for (const [id, item] of group.topics) {
       const row = element('label', null, 'topic-row subtopic');
       const input = element('input');
@@ -92,12 +106,26 @@ function renderTopics() {
       input.dataset.topic = id;
       input.addEventListener('change', () => {
         if (input.checked) picked.add(id); else picked.delete(id);
+        syncUnits();
       });
       row.append(input, element('span', id + ' ' + item.title + ' · ' + item.count));
       section.append(row);
     }
     root.append(section);
   }
+  syncUnits();
+}
+function syncUnits() {
+  for (const whole of document.querySelectorAll('[data-unit]')) {
+    const ids = [...(groups.get(Number(whole.dataset.unit))?.topics.keys() ?? [])];
+    const on = ids.filter(id => picked.has(id)).length;
+    whole.checked = on > 0 && on === ids.length;
+    whole.indeterminate = on > 0 && on < ids.length;
+  }
+}
+function requestedCount(available) {
+  const value = Math.floor(Number(dom('practice-amount').value));
+  return value > 0 ? Math.min(value, available) : available;
 }
 const mode = () => dom('session-form').elements.mode.value;
 const missed = () => bank.filter(q => Object.hasOwn(history, q.id) && history[q.id].last === false);
@@ -122,10 +150,11 @@ function refresh() {
   }));
   const current = mode();
   const isExam = current === 'exam';
-  const count = isExam ? Number(dom('amount').value) :
-    (current === 'practice' ? practicePool() : missed()).length;
+  const poolSize = isExam ? 0 : (current === 'practice' ? practicePool() : missed()).length;
+  const count = isExam ? Number(dom('amount').value) : requestedCount(poolSize);
   const available = isExam ? Boolean(examAllocation(count, examPools())) : count > 0;
-  dom('topic-count').textContent = '· ' + number(count) + ' questions';
+  dom('topic-count').textContent = '· ' + number(isExam ? count : poolSize) + ' questions';
+  dom('practice-length').hidden = isExam;
   dom('topic-picker').hidden = current !== 'practice' || !bank.length;
   dom('session-settings').hidden = !bank.length;
   dom('exam-length').hidden = !isExam;
@@ -135,7 +164,8 @@ function refresh() {
     number(count * 1.2) + ' minutes · 50 / 40 / 10 exam blueprint';
   dom('setup-note').textContent = !bank.length ? bankStatus :
     !available ? (isExam ? 'The bank cannot support this exam length. Choose a shorter exam.' : 'No questions available for this session.') :
-    isExam ? '' : number(count) + (count === 1 ? ' question' : ' questions') + ' in this session.';
+    isExam ? '' : number(count) + (count === 1 ? ' question' : ' questions') + ' in this session' +
+      (count < poolSize ? ' (random from ' + number(poolSize) + ' available).' : '.');
   const start = dom('start');
   start.textContent = ({practice:'Start practice', exam:'Start exam simulation', missed:'Review missed questions'})[current];
   start.disabled = !available;
@@ -164,8 +194,9 @@ function start(e) {
     dom('setup-note').textContent = 'That count cannot match the blueprint with the available questions. Try a smaller count.';
     return;
   }
+  const pool = allocation ? [] : type === 'practice' ? practicePool() : missed();
   const items = allocation ? shuffled(pools.flatMap((pool, i) => shuffled(pool).slice(0, allocation[i]))) :
-    shuffled(type === 'practice' ? practicePool() : missed());
+    shuffled(pool).slice(0, requestedCount(pool.length));
   begin(items, type, type === 'exam' || dom('timing').value === '1');
 }
 function begin(items, type, timed = false) {
@@ -454,6 +485,7 @@ dom('speed').addEventListener('change', e => { audio.playbackRate = Number(e.tar
 dom('podcast-unit').addEventListener('change',renderEpisodes);
 dom('session-form').addEventListener('submit',start);
 dom('session-form').addEventListener('change',refresh);
+dom('practice-amount').addEventListener('input',refresh);
 for (const nav of document.querySelectorAll('[data-page]')) nav.addEventListener('click',()=>show(nav.dataset.page));
 for (const control of document.querySelectorAll('[data-topics]')) control.addEventListener('click', () => {
   const all = control.dataset.topics === 'all';
@@ -462,6 +494,7 @@ for (const control of document.querySelectorAll('[data-topics]')) control.addEve
     input.checked = all;
     if (all) picked.add(input.dataset.topic);
   }
+  syncUnits();
   refresh();
 });
 refresh();
