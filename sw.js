@@ -1,4 +1,4 @@
-const key = 'cia2-study-desk-v9';
+const key = 'cia2-study-desk-v10';
 const shell = ['./','./index.html','./styles.css','./app.js','./bank.js','./podcasts.json','./icon.svg','./manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(key)
@@ -15,8 +15,8 @@ self.addEventListener('fetch', event => {
   const url = event.request.url;
   const hostedBank = url === new URL('questions_part2.json', scope).href || url.startsWith(new URL('images/', scope).href);
   if (event.request.method !== 'GET' || (!hostedBank && !shell.some(file => new URL(file, scope).href === url))) return;
-  const catalog = url === new URL('podcasts.json', scope).href;
-  const request = catalog ? new Request(event.request, {cache:'no-cache'}) : event.request;
+  const isShell = shell.some(file => new URL(file, scope).href === url);
+  const request = isShell ? new Request(event.request, {cache:'no-cache'}) : event.request;
   const fallback = () => caches.open(key).then(cache => cache.match(event.request));
   event.respondWith(fetch(request).then(response => {
     if (response.ok) event.waitUntil(caches.open(key).then(cache => cache.put(event.request, response.clone())));
